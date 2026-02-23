@@ -23,7 +23,7 @@
 #include <vector>
 #include <memory>
 
-namespace sqlite
+namespace sqlitepp
 {
 
   /**
@@ -202,4 +202,4 @@ namespace sqlite
     sqlite3_stmt *stmt_{nullptr};
   };
 
-} // namespace sqlite
+} // namespace sqlitepp

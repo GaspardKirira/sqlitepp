@@ -88,22 +88,22 @@ Add the `include/` directory to your project and link SQLite.
 ## Quick Example
 
 ``` cpp
-#include <sqlite/sqlite.hpp>
+#include <sqlitepp/sqlitepp.hpp>
 #include <iostream>
 
 int main()
 {
-  sqlite::Database db(":memory:");
+  sqlitepp::Database db(":memory:");
 
   db.execute("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT);");
 
-  sqlite::Statement insert(db,
+  sqlitepp::Statement insert(db,
       "INSERT INTO users (name) VALUES (?);");
 
   insert.bind(1, std::string("Alice"));
   insert.step();
 
-  sqlite::Statement select(db,
+  sqlitepp::Statement select(db,
       "SELECT id, name FROM users;");
 
   while (select.step())
@@ -129,11 +129,11 @@ int main()
 ## API Overview
 
 ``` cpp
-sqlite::Database db("file.db");
+sqlitepp::Database db("file.db");
 
 db.execute("CREATE TABLE t (id INTEGER);");
 
-sqlite::Statement stmt(db, "SELECT id FROM t;");
+sqlitepp::Statement stmt(db, "SELECT id FROM t;");
 
 while (stmt.step())
 {

@@ -3,7 +3,7 @@
  * @brief Basic tests for sqlitepp.
  */
 
-#include <sqlite/sqlite.hpp>
+#include <sqlitepp/sqlitepp.hpp>
 
 #include <cassert>
 #include <string>
@@ -11,17 +11,17 @@
 
 static void test_open_memory_db()
 {
-  sqlite::Database db(":memory:");
+  sqlitepp::Database db(":memory:");
   db.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT NOT NULL);");
 }
 
 static void test_insert_and_select()
 {
-  sqlite::Database db(":memory:");
+  sqlitepp::Database db(":memory:");
   db.execute("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT NOT NULL);");
 
   {
-    sqlite::Statement ins(db, "INSERT INTO users (id, name) VALUES (?, ?);");
+    sqlitepp::Statement ins(db, "INSERT INTO users (id, name) VALUES (?, ?);");
     ins.bind(1, 1);
     ins.bind(2, std::string("alice"));
     // step() will return false when DONE for INSERT
@@ -30,7 +30,7 @@ static void test_insert_and_select()
   }
 
   {
-    sqlite::Statement sel(db, "SELECT id, name FROM users WHERE id = ?;");
+    sqlitepp::Statement sel(db, "SELECT id, name FROM users WHERE id = ?;");
     sel.bind(1, 1);
 
     const bool has_row = sel.step();
@@ -49,12 +49,12 @@ static void test_insert_and_select()
 
 static void test_multiple_rows()
 {
-  sqlite::Database db(":memory:");
+  sqlitepp::Database db(":memory:");
   db.execute("CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL);");
   db.execute("INSERT INTO items (id, name) VALUES (1, 'one');");
   db.execute("INSERT INTO items (id, name) VALUES (2, 'two');");
 
-  sqlite::Statement sel(db, "SELECT id, name FROM items ORDER BY id ASC;");
+  sqlitepp::Statement sel(db, "SELECT id, name FROM items ORDER BY id ASC;");
 
   std::vector<std::string> names;
   while (sel.step())
@@ -77,14 +77,14 @@ static void test_multiple_rows()
 
 static void test_execute_invalid_sql_throws()
 {
-  sqlite::Database db(":memory:");
+  sqlitepp::Database db(":memory:");
 
   bool threw = false;
   try
   {
     db.execute("THIS IS NOT SQL;");
   }
-  catch (const sqlite::Error &)
+  catch (const sqlitepp::Error &)
   {
     threw = true;
   }
@@ -94,15 +94,15 @@ static void test_execute_invalid_sql_throws()
 
 static void test_prepare_invalid_sql_throws()
 {
-  sqlite::Database db(":memory:");
+  sqlitepp::Database db(":memory:");
 
   bool threw = false;
   try
   {
-    sqlite::Statement st(db, "SELECTE * FROM nope;");
+    sqlitepp::Statement st(db, "SELECTE * FROM nope;");
     (void)st;
   }
-  catch (const sqlite::Error &)
+  catch (const sqlitepp::Error &)
   {
     threw = true;
   }

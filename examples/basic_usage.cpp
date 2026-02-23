@@ -1,9 +1,9 @@
-#include <sqlite/sqlite.hpp>
+#include <sqlitepp/sqlitepp.hpp>
 #include <iostream>
 
 int main()
 {
-  sqlite::Database db("example.db");
+  sqlitepp::Database db("example.db");
 
   db.execute("CREATE TABLE IF NOT EXISTS users ("
              "id INTEGER PRIMARY KEY, "
@@ -11,7 +11,7 @@ int main()
 
   db.execute("INSERT INTO users (name) VALUES ('Alice');");
 
-  sqlite::Statement stmt(db, "SELECT id, name FROM users;");
+  sqlitepp::Statement stmt(db, "SELECT id, name FROM users;");
 
   while (stmt.step())
   {
