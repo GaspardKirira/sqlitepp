@@ -1,24 +1,29 @@
 #include <sqlitepp/sqlitepp.hpp>
+
 #include <iostream>
+#include <string>
 
 int main()
 {
   sqlitepp::Database db("example.db");
 
-  db.execute("CREATE TABLE IF NOT EXISTS users ("
-             "id INTEGER PRIMARY KEY, "
-             "name TEXT NOT NULL);");
+  db.run(
+      "CREATE TABLE IF NOT EXISTS users ("
+      "id INTEGER PRIMARY KEY, "
+      "name TEXT NOT NULL"
+      ");");
 
-  db.execute("INSERT INTO users (name) VALUES ('Alice');");
+  db.run("DELETE FROM users;");
+  db.run("INSERT INTO users (name) VALUES (?);", "Alice");
+  db.run("INSERT INTO users (name) VALUES (?);", "Bob");
+  db.run("INSERT INTO users (name) VALUES (?);", "Charlie");
 
-  sqlitepp::Statement stmt(db, "SELECT id, name FROM users;");
+  auto users = db.all<int, std::string>(
+      "SELECT id, name FROM users ORDER BY id;");
 
-  while (stmt.step())
+  for (const auto &[id, name] : users)
   {
-    std::cout << stmt.column_int(0)
-              << " => "
-              << stmt.column_text(1)
-              << "\n";
+    std::cout << id << " => " << name << "\n";
   }
 
   return 0;

@@ -7,82 +7,88 @@
 
 #include <cassert>
 #include <string>
+#include <tuple>
 #include <vector>
 
 static void test_open_memory_db()
 {
   sqlitepp::Database db(":memory:");
-  db.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT NOT NULL);");
+  db.run("CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT NOT NULL);");
 }
 
 static void test_insert_and_select()
 {
   sqlitepp::Database db(":memory:");
-  db.execute("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT NOT NULL);");
+  db.run("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT NOT NULL);");
 
-  {
-    sqlitepp::Statement ins(db, "INSERT INTO users (id, name) VALUES (?, ?);");
-    ins.bind(1, 1);
-    ins.bind(2, std::string("alice"));
-    // step() will return false when DONE for INSERT
-    const bool has_row = ins.step();
-    assert(!has_row);
-  }
+  db.run("INSERT INTO users (id, name) VALUES (?, ?);", 1, "alice");
 
-  {
-    sqlitepp::Statement sel(db, "SELECT id, name FROM users WHERE id = ?;");
-    sel.bind(1, 1);
+  auto [id, name] = db.one<int, std::string>(
+      "SELECT id, name FROM users WHERE id = ?;",
+      1);
 
-    const bool has_row = sel.step();
-    assert(has_row);
-
-    const int id = sel.column_int(0);
-    const std::string name = sel.column_text(1);
-
-    assert(id == 1);
-    assert(name == "alice");
-
-    // No more rows
-    assert(!sel.step());
-  }
+  assert(id == 1);
+  assert(name == "alice");
 }
 
 static void test_multiple_rows()
 {
   sqlitepp::Database db(":memory:");
-  db.execute("CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL);");
-  db.execute("INSERT INTO items (id, name) VALUES (1, 'one');");
-  db.execute("INSERT INTO items (id, name) VALUES (2, 'two');");
+  db.run("CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL);");
+  db.run("INSERT INTO items (id, name) VALUES (?, ?);", 1, "one");
+  db.run("INSERT INTO items (id, name) VALUES (?, ?);", 2, "two");
 
-  sqlitepp::Statement sel(db, "SELECT id, name FROM items ORDER BY id ASC;");
+  auto rows = db.all<int, std::string>(
+      "SELECT id, name FROM items ORDER BY id ASC;");
 
-  std::vector<std::string> names;
-  while (sel.step())
-  {
-    const int id = sel.column_int(0);
-    const std::string name = sel.column_text(1);
+  assert(rows.size() == 2);
 
-    if (id == 1)
-      assert(name == "one");
-    if (id == 2)
-      assert(name == "two");
+  assert(std::get<0>(rows[0]) == 1);
+  assert(std::get<1>(rows[0]) == "one");
 
-    names.push_back(name);
-  }
-
-  assert(names.size() == 2);
-  assert(names[0] == "one");
-  assert(names[1] == "two");
+  assert(std::get<0>(rows[1]) == 2);
+  assert(std::get<1>(rows[1]) == "two");
 }
 
-static void test_execute_invalid_sql_throws()
+static void test_value_count()
+{
+  sqlitepp::Database db(":memory:");
+  db.run("CREATE TABLE numbers (value INTEGER);");
+
+  db.run("INSERT INTO numbers (value) VALUES (?);", 10);
+  db.run("INSERT INTO numbers (value) VALUES (?);", 20);
+  db.run("INSERT INTO numbers (value) VALUES (?);", 30);
+
+  const int count = db.value<int>("SELECT COUNT(*) FROM numbers;");
+  const int sum = db.value<int>("SELECT SUM(value) FROM numbers;");
+
+  assert(count == 3);
+  assert(sum == 60);
+}
+
+static void test_transaction()
+{
+  sqlitepp::Database db(":memory:");
+  db.run("CREATE TABLE logs (id INTEGER PRIMARY KEY, message TEXT NOT NULL);");
+
+  db.transaction([&]
+                 {
+                   db.run("INSERT INTO logs (message) VALUES (?);", "start");
+                   db.run("INSERT INTO logs (message) VALUES (?);", "finish"); });
+
+  const int count = db.value<int>("SELECT COUNT(*) FROM logs;");
+  assert(count == 2);
+}
+
+static void test_run_invalid_sql_throws()
 {
   sqlitepp::Database db(":memory:");
 
   bool threw = false;
+
   try
   {
-    db.execute("THIS IS NOT SQL;");
+    db.run("THIS IS NOT SQL;");
   }
   catch (const sqlitepp::Error &)
   {
@@ -97,10 +103,11 @@ static void test_prepare_invalid_sql_throws()
   sqlitepp::Database db(":memory:");
 
   bool threw = false;
+
   try
   {
-    sqlitepp::Statement st(db, "SELECTE * FROM nope;");
-    (void)st;
+    auto stmt = db.prepare("SELECTE * FROM nope;");
+    (void)stmt;
   }
   catch (const sqlitepp::Error &)
   {
@@ -115,7 +122,9 @@ int main()
   test_open_memory_db();
   test_insert_and_select();
   test_multiple_rows();
-  test_execute_invalid_sql_throws();
+  test_value_count();
+  test_transaction();
+  test_run_invalid_sql_throws();
   test_prepare_invalid_sql_throws();
 
   return 0;

@@ -18,15 +18,11 @@ else()
   target_compile_options(sqlitepp INTERFACE -Wall -Wextra -Wpedantic)
 endif()
 
-# --- SQLite dependency ---
-# Prefer CMake package if available
 find_package(SQLite3 QUIET)
 
 if (SQLite3_FOUND)
   target_link_libraries(sqlitepp INTERFACE SQLite::SQLite3)
 else()
-  # Fallback: try linking the plain library name on Unix-like systems
-  # (Requires sqlite3 installed on the system)
   if (UNIX OR APPLE)
     target_link_libraries(sqlitepp INTERFACE sqlite3)
   else()
@@ -45,3 +41,19 @@ enable_testing()
 add_executable(sqlitepp_basic_test tests/test_basic.cpp)
 target_link_libraries(sqlitepp_basic_test PRIVATE sqlitepp::sqlitepp)
 add_test(NAME sqlitepp.basic COMMAND sqlitepp_basic_test)
+
+set(SQLITEPP_EXAMPLES
+  basic_usage
+  bulk_insert
+  one_row
+  optional_values
+  prepared_insert
+  query_loop
+  scalar_value
+  transactions
+)
+
+foreach(example IN LISTS SQLITEPP_EXAMPLES)
+  add_executable(sqlitepp_example_${example} examples/${example}.cpp)
+  target_link_libraries(sqlitepp_example_${example} PRIVATE sqlitepp::sqlitepp)
+endforeach()

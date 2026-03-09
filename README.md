@@ -89,30 +89,34 @@ Add the `include/` directory to your project and link SQLite.
 
 ``` cpp
 #include <sqlitepp/sqlitepp.hpp>
+
 #include <iostream>
+#include <string>
 
 int main()
 {
-  sqlitepp::Database db(":memory:");
+  sqlitepp::Database db("example.db");
 
-  db.execute("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT);");
+  db.run(
+      "CREATE TABLE IF NOT EXISTS users ("
+      "id INTEGER PRIMARY KEY, "
+      "name TEXT NOT NULL"
+      ");");
 
-  sqlitepp::Statement insert(db,
-      "INSERT INTO users (name) VALUES (?);");
+  db.run("DELETE FROM users;");
+  db.run("INSERT INTO users (name) VALUES (?);", "Alice");
+  db.run("INSERT INTO users (name) VALUES (?);", "Bob");
+  db.run("INSERT INTO users (name) VALUES (?);", "Charlie");
 
-  insert.bind(1, std::string("Alice"));
-  insert.step();
+  auto users = db.all<int, std::string>(
+      "SELECT id, name FROM users ORDER BY id;");
 
-  sqlitepp::Statement select(db,
-      "SELECT id, name FROM users;");
-
-  while (select.step())
+  for (const auto& [id, name] : users)
   {
-    std::cout << select.column_int(0)
-              << " => "
-              << select.column_text(1)
-              << "\n";
+    std::cout << id << " => " << name << "\n";
   }
+
+  return 0;
 }
 ```
 
@@ -129,16 +133,28 @@ int main()
 ## API Overview
 
 ``` cpp
+#include <sqlitepp/sqlitepp.hpp>
+
 sqlitepp::Database db("file.db");
 
-db.execute("CREATE TABLE t (id INTEGER);");
+/* execute statements */
 
-sqlitepp::Statement stmt(db, "SELECT id FROM t;");
+db.run("CREATE TABLE t (id INTEGER);");
+db.run("INSERT INTO t (id) VALUES (?);", 1);
+db.run("INSERT INTO t (id) VALUES (?);", 2);
 
-while (stmt.step())
+/* fetch rows */
+
+auto rows = db.all<int>("SELECT id FROM t;");
+
+for (auto id : rows)
 {
-  int id = stmt.column_int(0);
+  std::cout << id << "\n";
 }
+
+/* fetch single value */
+
+int count = db.value<int>("SELECT COUNT(*) FROM t;");
 ```
 
 ## Design Philosophy
